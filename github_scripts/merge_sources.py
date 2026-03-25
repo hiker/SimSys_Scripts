@@ -9,11 +9,14 @@ Script to clone and merge git sources
 """
 
 import argparse
-import os
-import yaml
-from pathlib import Path
-from get_git_sources import clone_and_merge, set_https, validate_dependencies
 import logging
+import os
+from pathlib import Path
+
+import yaml
+
+from get_git_sources import set_https, validate_dependencies
+from ..fab.advanced_git import AdvancedGit
 
 
 def parse_args():
@@ -21,7 +24,8 @@ def parse_args():
     Parse arguments
     """
 
-    parser = argparse.ArgumentParser(description="Extract and merge git sources")
+    parser = argparse.ArgumentParser(description="Extract and merge git "
+                                                 "sources")
     parser.add_argument(
         "-d",
         "--dependencies",
@@ -33,8 +37,9 @@ def parse_args():
         "-p",
         "--path",
         default=None,
-        help="The path to extract the sources to. If part of a cylc suite, it will "
-        "default to $CYLC_WORKFLOW_SHARE_DIR/source, otherwise __file__/source",
+        help="The path to extract the sources to. If part of a cylc suite, it "
+             "will default to $CYLC_WORKFLOW_SHARE_DIR/source, otherwise "
+             "__file__/source",
     )
     parser.add_argument(
         "-m",
@@ -59,7 +64,8 @@ def parse_args():
         args.dependencies = args.dependencies / "dependencies.yaml"
 
     if not args.path:
-        args.path = Path(os.getenv("CYLC_WORKFLOW_SHARE_DIR", __file__)) / "source"
+        args.path = Path(os.getenv("CYLC_WORKFLOW_SHARE_DIR",
+                                   __file__)) / "source"
     args.path = args.path.resolve()
 
     return args
@@ -80,9 +86,11 @@ def main():
     if args.tokens:
         dependencies = set_https(dependencies)
 
+    git = AdvancedGit()
     for dependency, sources in dependencies.items():
         dest = args.path / dependency
-        clone_and_merge(dependency, sources, dest, args.mirrors, args.mirror_loc)
+        git.clone_and_merge(dependency, sources, dest, args.mirrors,
+                            args.mirror_loc)
 
 
 if __name__ == "__main__":
